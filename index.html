@@ -80,6 +80,24 @@ h2{font-size:1.4rem;margin:1.2em 0 .4em}
 .big{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .note{font-size:.85rem;color:var(--soft)}
+nav a.hl{border-color:var(--acc)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 20px}
+.tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lesson h2{margin-top:0}
+.lesson .body{font-size:1.1rem;max-width:68ch}
+.lesson .body p{margin:.4em 0 .8em}
+.ana{background:var(--panel);border-radius:12px;padding:14px 18px;margin:12px 0;border-left:6px solid var(--acc)}
+.dots{display:flex;gap:6px;margin-bottom:14px}.dots i{width:28px;height:8px;border-radius:4px;background:var(--line)}.dots i.on{background:var(--acc)}
+.pickrow{margin:14px 0}.pickrow>strong{display:block;margin-bottom:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick .btn{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.95rem}
+.pick .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flow{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px;counter-reset:f}
+.flow li{counter-increment:f;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--panel)}
+.flow li::before{content:counter(f);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700}
+.verdict{font-size:clamp(1.3rem,3vw,1.7rem);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;color:var(--soft);margin:8px 0}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{display:inline-block;width:22px;height:14px;border-radius:4px}
 @media(max-width:600px){header{position:static}.lane,.axis{grid-template-columns:7em minmax(0,1fr)}.lane strong{font-size:.8rem;overflow-wrap:anywhere}nav a{min-height:48px;padding:6px 10px}}
 @media(prefers-reduced-motion:reduce){.lane .blk{transition:none}}
 </style>
@@ -88,7 +106,7 @@ h2{font-size:1.4rem;margin:1.2em 0 .4em}
 <header><div class="bar">
   <div class="brand">Laboratorio HTTP <span>· Unidad 1</span></div>
   <nav aria-label="Actividades">
-    <a href="#inicio">Inicio</a><a href="#tarjetas">Tarjetas</a><a href="#test">Test</a><a href="#retos">Retos</a><a href="#url">URL</a><a href="#simulador">Síncrono/asíncrono</a>
+    <a href="#inicio">Inicio</a><a href="#refuerzo" class="hl">Refuerzo</a><a href="#tarjetas">Tarjetas</a><a href="#test">Test</a><a href="#retos">Retos</a><a href="#url">URL</a><a href="#simulador">Síncrono/asíncrono</a>
   </nav>
   <div class="size" role="group" aria-label="Tamaño de letra"><button class="btn" id="fsm" aria-label="Letra más pequeña">A−</button><button class="btn" id="fsp" aria-label="Letra más grande">A+</button></div>
 </div></header>
@@ -153,6 +171,10 @@ const CARDS=[
 [7,'async def','Declara una función que puede pausarse en cada await.'],
 [7,'await','Espera a una operación asíncrona dejando hacer otra cosa. Solo dentro de async def.'],
 [7,'Callback','Función que se pasa como argumento y se ejecuta cuando ocurre un evento o termina una tarea.'],
+[7,'Concurrencia vs paralelismo','Una persona que intercala tareas (concurrencia) frente a varias personas trabajando a la vez (paralelismo).'],
+[7,'¿Cuándo ayuda cada uno?','Si hay esperas (red, disco, base de datos) → concurrencia. Si hay mucho trabajo de cálculo → paralelismo con varios núcleos.'],
+[6,'Origen cruzado','La página está en un dominio y pide datos a otro dominio distinto.'],
+[6,'¿Quién bloquea en CORS?','El navegador. El servidor responde; el navegador mira la cabecera y decide si la página puede leer los datos.'],
 [7,'Herramientas de paralelismo','Node.js: worker_threads y cluster · Python: threading y multiprocessing · PHP: parallel.']
 ];
 
@@ -193,6 +215,16 @@ const QS=[
 [6,'¿Qué riesgo tiene Access-Control-Allow-Origin: * en una API privada?',['Ninguno','Cualquier origen puede acceder a los recursos','Bloquea todas las peticiones','Desactiva HTTPS'],1,'Se pierde la protección: mejor una lista blanca.'],
 [6,'Es un protocolo con estado…',['HTTP','FTP','HTTPS','Ninguno'],1,'TCP, FTP y Telnet recuerdan la sesión.'],
 [6,'Para una API, el PDF recomienda en general…',['Con estado','Sin estado','Guardar todo en cookies','Usar FTP'],1,'API sin estado; aplicación web, guardar el estado.'],
+[6,'¿Quién bloquea una petición de origen cruzado sin permiso?',['El servidor','El navegador','El router','La base de datos'],1,'El navegador hace de portero: mira la cabecera de la respuesta y decide.'],
+[6,'La página de tienda.com pide datos a tienda.com. ¿Hay origen cruzado?',['Sí','No'],1,'Es el mismo sitio, así que CORS no interviene.'],
+[6,'La API responde Access-Control-Allow-Origin: https://tienda.com y la petición viene de malvado.com. ¿Qué pasa?',['Pasa','Se bloquea','Da un error 500','Pasa, pero más lenta'],1,'malvado.com no está en la lista de invitados.'],
+[6,'¿Cuál es la forma segura de configurar CORS?',['Poner *','Poner null','Una lista blanca con los dominios concretos','No enviar nunca la cabecera'],2,'Ser restrictivo: solo los orígenes que hacen falta.'],
+[6,'¿Para qué existe CORS?',['Para que las webs carguen más rápido','Para que una web maliciosa no robe datos de otra usando tu sesión','Para comprimir los datos','Para guardar la caché'],1,'Es una medida de seguridad del navegador.'],
+[7,'Una persona que corta verduras mientras hierve el agua está haciendo…',['Paralelismo','Concurrencia','Las dos cosas'],1,'Una sola persona que intercala tareas.'],
+[7,'Si todas las tareas son trabajo y no hay esperas, ¿qué ahorra tiempo?',['Concurrencia','Paralelismo con varios núcleos','Ninguno de los dos'],1,'Intercalar no ahorra nada si no hay esperas; hacen falta más trabajadores.'],
+[7,'¿Qué necesita el paralelismo para ejecutar tareas a la vez de verdad?',['Un solo núcleo','Varios núcleos','Internet','Una base de datos'],1,'Varias tareas a la vez = varios núcleos.'],
+[7,'Un servidor pasa casi todo el tiempo esperando a la base de datos. ¿Qué le ayuda más?',['Concurrencia (async/await)','Paralelismo','Más caché'],0,'Las esperas se aprovechan intercalando tareas.'],
+[7,'Completa: la concurrencia es una forma de ___ tareas; el paralelismo, de ___.',['ejecutar / organizar','organizar / ejecutar','borrar / copiar'],1,'Es la frase del resumen del PDF.'],
 [7,'El paralelismo se diferencia de la concurrencia en que…',['Intercala tareas','Ejecuta a la vez y necesita varios núcleos','Solo existe en PHP','No usa CPU'],1,'Concurrencia organiza; paralelismo ejecuta a la vez.'],
 [7,'¿Dónde se puede usar await en Python?',['En cualquier sitio','Solo dentro de una función async def','Solo en JavaScript','Solo en el módulo WSGI'],1,'async def le dice a Python que esa función puede pausarse.'],
 [7,'¿Cuál NO es una operación I/O bound?',['Leer un fichero','Consultar una API','Sumar dos números','Esperar una consulta SQL'],2,'Sumar es trabajo de CPU, sin esperas.'],
@@ -221,11 +253,13 @@ familia:{s:6,t:'¿De qué familia es el código?',o:['1xx informativa','2xx sati
 codigo:{s:6,t:'¿Qué código devolverías?',o:['200','201','400','404','500'],i:[
 ['El usuario pide un producto que no existe',3,'No encontrado.'],['Se crea un usuario nuevo con POST',1,'Created.'],['El servidor no puede conectar con su base de datos',4,'Culpa del servidor.'],['El formulario llega con datos mal formados',2,'Bad Request.'],['Se muestra la página de inicio sin problemas',0,'OK.']]},
 cors:{s:6,t:'Portero CORS: ¿qué hace el navegador?',o:['Deja pasar la petición','La bloquea','Pasa, pero es inseguro'],i:[
-['app.miweb.com pide a api.otraweb.com, que responde sin Access-Control-Allow-Origin',1,'Origen cruzado sin permiso.'],['app.miweb.com pide a api.otraweb.com, que responde Access-Control-Allow-Origin: https://app.miweb.com',0,'Está en la lista blanca.'],['Cualquier web pide a la API del banco, que responde Access-Control-Allow-Origin: *',2,'El comodín deja entrar a cualquiera.'],['La página de www.sitio-a.com pide un recurso a www.sitio-a.com',0,'Mismo origen: no hay origen cruzado.'],['La API permite el origen null',2,'Nunca hay que permitir null.']]},
+['app.miweb.com pide a api.otraweb.com, que responde sin Access-Control-Allow-Origin',1,'Origen cruzado sin permiso.'],['app.miweb.com pide a api.otraweb.com, que responde Access-Control-Allow-Origin: https://app.miweb.com',0,'Está en la lista blanca.'],['Cualquier web pide a la API del banco, que responde Access-Control-Allow-Origin: *',2,'El comodín deja entrar a cualquiera.'],['La página de www.sitio-a.com pide un recurso a www.sitio-a.com',0,'Mismo origen: no hay origen cruzado.'],['La API permite el origen null',2,'Nunca hay que permitir null.'],['malvado.com pide a api-pagos.com, que solo permite https://tienda.com',1,'malvado.com no está en la lista: ataque frenado.'],['Una página de otro dominio pide datos y la API no envía ninguna cabecera CORS',1,'Sin permiso, el portero no deja pasar.']]},
 estado:{s:6,t:'¿Con estado o sin estado?',o:['Con estado','Sin estado'],i:[
 ['HTTP',1,'Cada petición es independiente.'],['FTP',0,'Recuerda la sesión.'],['TCP',0,'Protocolo con estado.'],['Una API REST pública del tiempo',1,'Las APIs, en general, sin estado.'],['Telnet',0,'Ejemplo del PDF.']]},
 para:{s:7,t:'¿Concurrencia o paralelismo?',o:['Concurrencia','Paralelismo'],i:[
-['Una persona cocina mientras hierve el agua y pone la mesa',0,'Intercala tareas.'],['Cuatro personas cocinan cuatro platos a la vez',1,'A la vez de verdad.'],['Un servidor de un núcleo atiende a muchos usuarios que esperan a la BBDD',0,'Intercala esperas.'],['Un programa reparte el trabajo en 8 núcleos con multiprocessing',1,'Varios núcleos.'],['JavaScript con un solo hilo y un bucle de eventos',0,'Organiza tareas.']]}
+['Una persona cocina mientras hierve el agua y pone la mesa',0,'Intercala tareas.'],['Cuatro personas cocinan cuatro platos a la vez',1,'A la vez de verdad.'],['Un servidor de un núcleo atiende a muchos usuarios que esperan a la BBDD',0,'Intercala esperas.'],['Un programa reparte el trabajo en 8 núcleos con multiprocessing',1,'Varios núcleos.'],['JavaScript con un solo hilo y un bucle de eventos',0,'Organiza tareas.'],['Dos cajas del supermercado abiertas a la vez',1,'Dos personas a la vez de verdad.'],['Un camarero toma nota en una mesa mientras en cocina preparan otra',0,'Una persona que intercala.'],['await esperando una consulta SQL mientras se atiende otra petición',0,'async/await es concurrencia.']]},
+ayuda:{s:7,t:'¿Qué ayuda más: concurrencia o paralelismo?',o:['Concurrencia (aprovechar esperas)','Paralelismo (más núcleos)'],i:[
+['Un servidor que espera respuestas de la base de datos',0,'Hay esperas: se aprovechan intercalando.'],['Comprimir 1.000 vídeos',1,'Mucho cálculo: hacen falta más núcleos.'],['Descargar 50 páginas web',0,'Casi todo es esperar a la red.'],['Aplicar un filtro a 10.000 fotos',1,'Trabajo de CPU puro.'],['Leer muchos ficheros del disco',0,'Esperas de disco (I/O bound).'],['Calcular números primos enormes',1,'Cálculo sin esperas.']]}
 };
 
 const URLS=[
@@ -267,6 +301,7 @@ function home(){
   <div class="req" aria-label="Ejemplo de línea de petición HTTP"><div class="ln"><b>GET</b> /unidad-1/http?alumna=nagore <b>HTTP/1.1</b></div>
   <div class="tags"><span>verbo</span><span>ruta</span><span>query</span><span>versión</span></div></div>
   <h2>Actividades</h2>
+  <a class="card" href="#refuerzo" style="text-decoration:none;border-color:var(--acc);border-width:3px;margin-bottom:14px"><span class="chip">Lo más difícil, paso a paso</span><h3>Refuerzo: concurrencia, paralelismo y CORS</h3><p>Explicación con ejemplos, comprobaciones en cada paso y dos simuladores: la cocina y el portero.</p></a>
   <div class="grid">
    ${[['tarjetas','Tarjetas','El vocabulario de la unidad. Lee, piensa y da la vuelta.'],['test','Test por sesión','Preguntas tipo examen con la explicación de cada respuesta.'],['retos','Retos rápidos','Clasifica: verbos, códigos, partes del mensaje, CORS…'],['url','Diseccionador de URL','Pulsa cada trozo de una URL real.'],['simulador','Síncrono vs asíncrono','Predice cuánto tarda la cola de pedidos y compruébalo.']].map(([h,t,d])=>`<a class="card" href="#${h}" style="text-decoration:none"><h3>${t}</h3><p>${d}</p></a>`).join('')}
   </div>
@@ -415,8 +450,137 @@ function sim(){
   keyHandler=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=3&&sm.guess==null){e.preventDefault();run(choices[n-1])}};
 }
 
+/* ---------- Refuerzo ---------- */
+const LESSONS={
+para:[
+{t:'Primero, una tarea con esperas',b:'<p>Vas a hacer pasta. Pones la olla al fuego y el agua tarda 6 minutos en hervir.</p><p>Tienes dos opciones: quedarte mirando la olla sin hacer nada, o aprovechar esos 6 minutos para cortar verduras y poner la mesa.</p><div class="ana">Si aprovechas la espera, estás haciendo <b>concurrencia</b>: <b>una sola persona</b> que va intercalando tareas. Nada se hace exactamente a la vez, pero todo avanza.</div>',c:['Mientras el agua hierve, cortas verduras. ¿Cuántas personas trabajan?',['Una','Dos'],0,'Una sola persona que intercala. Eso es concurrencia.']},
+{t:'Ahora, otra persona en la cocina',b:'<p>Llamas a un amigo para que te ayude. Ahora él corta las verduras mientras tú pelas patatas: <b>dos personas trabajando al mismo tiempo de verdad</b>.</p><div class="ana">Eso es <b>paralelismo</b>. En un ordenador, cada «persona» es un <b>núcleo</b> del procesador. Sin varios núcleos no hay paralelismo.</div>',c:['¿Qué necesita un ordenador para hacer paralelismo?',['Internet','Varios núcleos','Una base de datos'],1,'Varias tareas a la vez de verdad = varios núcleos.']},
+{t:'La frase que hay que saberse',b:'<p>El resumen del PDF lo dice así:</p><div class="ana" style="font-size:1.25rem"><b>La concurrencia es una forma de organizar tareas; el paralelismo es una forma de ejecutarlas.</b></div><p>Truco: <b>C</b>oncurrencia = <b>C</b>olocar las tareas (una persona se organiza). <b>P</b>aralelismo = <b>P</b>ersonas a la vez.</p>',c:['La concurrencia es una forma de…',['ejecutar tareas a la vez','organizar tareas','borrar tareas'],1,'Organizar: una persona intercala. Ejecutar a la vez es el paralelismo.']},
+{t:'¿Cuándo ayuda cada uno?',b:'<p>Aquí está lo que más cuesta entender:</p><p><b>La concurrencia solo ahorra tiempo si hay esperas.</b> Si nunca tienes que esperar a nada, intercalar tareas no sirve de nada: sigues teniendo el mismo trabajo y una sola persona para hacerlo.</p><p><b>El paralelismo ayuda cuando hay mucho trabajo</b>, porque reparte el trabajo entre varias personas (núcleos).</p><div class="ana">En informática, las esperas son las operaciones <b>I/O bound</b>: esperar a la red, al disco, a una API o a la base de datos. Por eso los servidores web usan mucho la concurrencia.</div>',c:['Un servidor pasa casi todo el tiempo esperando a la base de datos. ¿Qué le ayuda más?',['Concurrencia','Paralelismo'],0,'Hay esperas: se aprovechan intercalando peticiones.']},
+{t:'¿Y en el código?',b:'<p>En Python, <code>async def</code> y <code>await</code> son <b>concurrencia</b>: <code>await</code> significa «espera esto y, mientras tanto, haz otra cosa». Es justo lo de la olla.</p><p>Para <b>paralelismo</b>, cada lenguaje tiene sus herramientas:</p><ul><li>Python: <code>threading</code> (hilos) y <code>multiprocessing</code> (procesos en varios núcleos)</li><li>Node.js: <code>worker_threads</code> y <code>cluster</code></li><li>PHP: la extensión <code>parallel</code></li></ul>',c:['await en Python es un ejemplo de…',['Concurrencia','Paralelismo'],0,'await aprovecha las esperas: concurrencia.']},
+{t:'Compruébalo en la cocina',b:'<p>Ya lo tienes. Ahora prueba el simulador de abajo: elige si hay esperas o no, y compara las tres formas de trabajar. Predice el tiempo antes de verlo.</p><div class="ana">Fíjate sobre todo en dos cosas: con esperas, la concurrencia ya consigue el mejor tiempo; sin esperas, la concurrencia no ahorra nada y solo el paralelismo lo mejora.</div>'}
+],
+cors:[
+{t:'¿Qué es un origen?',b:'<p>El <b>origen</b> es el sitio de donde viene una página. Si estás en <code>https://tienda.com</code>, el origen es <b>tienda.com</b>.</p><p>Cuando la página pide datos a <b>otro</b> sitio distinto, por ejemplo <code>https://api-pagos.com</code>, eso es <b>origen cruzado</b>: la petición sale de un sitio y va a otro.</p>',c:['La página de tienda.com pide datos a tienda.com. ¿Es origen cruzado?',['Sí','No'],1,'Es el mismo sitio. Solo hay origen cruzado cuando son sitios distintos.']},
+{t:'El problema que intenta evitar',b:'<p>Imagina que tienes abierta la web de tu banco y, en otra pestaña, una web maliciosa. Esa web podría intentar pedirle al banco tus datos, aprovechando que tienes la sesión iniciada.</p><div class="ana">Si nadie lo impidiera, cualquier web podría leer datos de otra. Para eso existe <b>CORS</b>: es una medida de <b>seguridad del navegador</b>. También ayuda contra los ataques <b>XSS</b>.</div>',c:['¿Para qué existe CORS?',['Para que las webs vayan más rápido','Para que una web no robe datos de otra','Para comprimir datos'],1,'Es una medida de seguridad.']},
+{t:'El navegador hace de portero',b:'<p>Piensa en el portero de una discoteca. Por defecto <b>no deja pasar</b> las peticiones de origen cruzado.</p><p>Ojo con esto, que se confunde mucho: <b>el servidor sí responde</b>. Es el <b>navegador</b> quien, al recibir la respuesta, mira si la página tiene permiso para leerla. Si no lo tiene, la bloquea.</p>',c:['¿Quién bloquea la petición?',['El servidor','El navegador','La base de datos'],1,'El navegador, que hace de portero.']},
+{t:'La lista de invitados',b:'<p>El servidor dice quién puede entrar con una cabecera en su respuesta:</p><p><code style="font-size:1.1rem">Access-Control-Allow-Origin: https://tienda.com</code></p><p>Es la <b>lista de invitados</b>. Si el origen de la página coincide, el portero la deja pasar.</p><ul><li><b>Sin la cabecera</b> → no hay lista → bloqueada.</li><li><b>Un dominio concreto</b> → solo pasa ese. Es lo correcto (lista blanca).</li><li><b>*</b> (asterisco) → pasa cualquiera, también una web maliciosa. Peligroso.</li><li><b>null</b> → nunca se pone: abre una puerta a peticiones no autorizadas.</li></ul>',c:['La API envía Access-Control-Allow-Origin: *. ¿Qué significa?',['Que no entra nadie','Que entra cualquiera','Que solo entra tienda.com'],1,'El asterisco es un comodín: cualquiera.']},
+{t:'Cómo se hace bien',b:'<p>Las tres reglas del PDF:</p><ol><li><b>Lista blanca</b>: poner solo los dominios concretos que pueden entrar.</li><li><b>Ser restrictivo</b>: solo los que hacen falta de verdad.</li><li><b>Nunca permitir null</b>.</li></ol><div class="ana">En desarrollo, el frontend y el backend suelen estar en dominios distintos, y por eso aparecen errores de CORS. La solución no es poner *, sino añadir el dominio del frontend a la lista.</div>',c:['¿Cuál es la configuración segura?',['Poner *','Una lista con los dominios concretos','No enviar la cabecera nunca'],1,'Lista blanca y restrictiva.']},
+{t:'Compruébalo con el portero',b:'<p>Ahora prueba el simulador de abajo: elige qué página hace la petición, a dónde, y qué cabecera envía el servidor. Antes de pulsar, di en voz alta si crees que pasará.</p><div class="ana">Prueba sobre todo estos dos casos: la web malvada con la API que solo permite tienda.com, y la misma web malvada con la API que pone *.</div>'}
+]};
+const KS={
+espera:{t:'Con esperas',sub:'Hacer pasta: el agua tarda 6 minutos en hervir y hierve sola. Es como esperar a la red o a la base de datos.',sc:12,opts:[5,7,12],m:{
+ sync:{n:12,l:[['Tú',[[0,1,'Olla','w'],[1,7,'Mirar cómo hierve','x'],[7,10,'Cortar','w'],[10,12,'Mesa','w']]]],y:'En fila: te quedas 6 minutos mirando la olla sin hacer nada. 1 + 6 + 3 + 2 = 12 minutos.'},
+ conc:{n:7,l:[['Tú',[[0,1,'Olla','w'],[1,4,'Cortar','w'],[4,6,'Mesa','w']]],['La olla',[[1,7,'Hierve sola','x']]]],y:'Mientras el agua hierve sola, cortas y pones la mesa. Aprovechas la espera: 7 minutos. Esto es lo que hace await.'},
+ par:{n:7,l:[['Persona 1',[[0,1,'Olla','w']]],['Persona 2',[[0,3,'Cortar','w'],[3,5,'Mesa','w']]],['La olla',[[1,7,'Hierve sola','x']]]],y:'¡También 7! Lo que manda es la olla: una segunda persona no hace hervir antes el agua. Cuando hay esperas, la concurrencia ya basta.'}}},
+trabajo:{t:'Sin esperas',sub:'Solo trabajo: cortar verduras (3 min), pelar patatas (3 min) y poner la mesa (2 min). Es como hacer cálculos con la CPU.',sc:8,opts:[4,5,8],m:{
+ sync:{n:8,l:[['Tú',[[0,3,'Cortar','w'],[3,6,'Pelar','w'],[6,8,'Mesa','w']]]],y:'Todo es trabajo, una cosa detrás de otra: 3 + 3 + 2 = 8 minutos.'},
+ conc:{n:8,l:[['Tú',[[0,3,'Cortar','w'],[3,6,'Pelar','w'],[6,8,'Mesa','w']]]],y:'Siguen siendo 8. No hay ninguna espera que aprovechar: intercalar tareas no ahorra tiempo si siempre estás trabajando.'},
+ par:{n:5,l:[['Persona 1',[[0,3,'Cortar','w'],[3,5,'Mesa','w']]],['Persona 2',[[0,3,'Pelar','w']]]],y:'Dos personas a la vez: 5 minutos. Cuando hay mucho trabajo de verdad, solo el paralelismo (más núcleos) lo acelera.'}}}
+};
+const MODES={sync:'Síncrono · 1 persona, en fila',conc:'Concurrencia · 1 persona que intercala',par:'Paralelismo · 2 personas a la vez'};
+let rf={tab:'para',step:0,done:{},ks:'espera',km:'sync',guess:null,cs:{page:'https://tienda.com',api:'https://api-pagos.com',hdr:'none'},shown:false};
+
+function refuerzo(){
+  keyHandler=null;
+  const L=LESSONS[rf.tab],st=L[rf.step],ans=rf.done[rf.tab+rf.step];
+  const last=rf.step===L.length-1;
+  app.innerHTML=`<h1>Refuerzo: lo más difícil, paso a paso</h1>
+  <p class="lead">Lee cada paso con calma y contesta la pregunta antes de seguir. Al final de cada tema hay un simulador.</p>
+  <div class="tabs" role="group" aria-label="Tema"><button class="btn" data-t="para" aria-pressed="${rf.tab==='para'}">Concurrencia y paralelismo</button><button class="btn" data-t="cors" aria-pressed="${rf.tab==='cors'}">CORS</button></div>
+  <div class="stage lesson">
+   <div class="dots" aria-hidden="true">${L.map((_,i)=>`<i class="${i<=rf.step?'on':''}"></i>`).join('')}</div>
+   <p class="chip">Paso ${rf.step+1} de ${L.length}</p>
+   <h2 id="lt">${st.t}</h2>
+   <div class="body">${st.b}</div>
+   ${st.c?`<p class="prompt" id="cq" style="font-size:1.2rem;margin-top:18px">${esc(st.c[0])}</p><div class="opts" role="group" aria-labelledby="cq">${st.c[1].map((t,j)=>`<button class="opt" data-j="${j}" ${ans!=null?'disabled':''}><kbd>${j+1}</kbd><span>${esc(t)}</span></button>`).join('')}</div><div id="cfb"></div>`:''}
+   <div class="foot"><button class="btn" id="lp" ${rf.step===0?'disabled':''}>← Anterior</button><button class="btn main" id="ln">${last?'Ir al simulador ↓':'Siguiente →'}</button></div>
+  </div>
+  <div id="labzone" style="margin-top:28px"></div>
+  <p class="row" style="margin-top:22px"><a class="btn" href="#retos">Practicar con los retos</a><a class="btn" href="#test">Hacer el test de la S${rf.tab==='para'?7:6}</a></p>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rf.tab=b.dataset.t;rf.step=0;rf.guess=null;rf.shown=false;refuerzo()});
+  const showFb=(j)=>{const c=st.c,ok=j===c[2];app.querySelectorAll('#cq ~ .opts .opt').forEach((b,x)=>{b.disabled=true;if(x===c[2])b.classList.add('right');else if(x===j)b.classList.add('wrong')});
+    document.getElementById('cfb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><strong>${ok?'Correcto.':'No es esa. La correcta es: '+esc(c[1][c[2]])}</strong>${esc(c[3])}</div>`};
+  if(st.c){
+    if(ans!=null)showFb(ans);
+    app.querySelectorAll('#cq ~ .opts .opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(rf.done[rf.tab+rf.step]!=null)return;rf.done[rf.tab+rf.step]=j;addScore('s'+(rf.tab==='para'?7:6)+'-refuerzo',j===st.c[2]);showFb(j);say((j===st.c[2]?'Correcto. ':'No es esa. ')+st.c[3]);document.getElementById('ln').focus()});
+    keyHandler=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=st.c[1].length&&rf.done[rf.tab+rf.step]==null){e.preventDefault();app.querySelector(`#cq ~ .opts .opt[data-j="${n-1}"]`).click()}};
+  }
+  document.getElementById('lp').onclick=()=>{rf.step--;refuerzo();document.getElementById('lt').scrollIntoView({block:'center'})};
+  document.getElementById('ln').onclick=()=>{if(last){rf.shown=true;drawLab();document.getElementById('labzone').scrollIntoView({behavior:'smooth'});const f=document.querySelector('#labzone button');f&&f.focus()}else{rf.step++;refuerzo();document.getElementById('lt').focus&&document.getElementById('lt').scrollIntoView({block:'center'})}};
+  if(rf.shown||last)drawLab();
+}
+function drawLab(){(rf.tab==='para'?kitchen:portero)()}
+
+function kitchen(){
+  const z=document.getElementById('labzone');if(!z)return;
+  const S2=KS[rf.ks],M=S2.m[rf.km];
+  z.innerHTML=`<h2>Simulador: la cocina</h2>
+  <div class="stage">
+   <div class="pickrow"><strong>1. ¿Hay esperas?</strong><div class="pick">${Object.entries(KS).map(([k,v])=>`<button class="btn" data-ks="${k}" aria-pressed="${rf.ks===k}" style="font-family:inherit">${v.t}</button>`).join('')}</div></div>
+   <p style="margin:0 0 6px">${esc(S2.sub)}</p>
+   <div class="pickrow"><strong>2. ¿Cómo trabajamos?</strong><div class="pick">${Object.entries(MODES).map(([k,v])=>`<button class="btn" data-km="${k}" aria-pressed="${rf.km===k}" style="font-family:inherit">${v}</button>`).join('')}</div></div>
+   <p class="prompt" id="kq" style="font-size:1.2rem">3. ¿Cuántos minutos tardará todo?</p>
+   <div class="row" role="group" aria-labelledby="kq">${S2.opts.map((c,j)=>`<button class="opt" style="width:auto;min-width:110px" data-g="${c}" ${rf.guess!=null?'disabled':''}><kbd>${j+1}</kbd><span>${c} min</span></button>`).join('')}</div>
+   <div id="kv" ${rf.guess==null?'hidden':''} style="margin-top:18px">
+    <div class="legend"><span><i style="background:var(--acc)"></i>Trabajando</span><span><i style="background:repeating-linear-gradient(45deg,#ffd2bd 0 6px,#ffe7dc 6px 12px)"></i>Esperando</span></div>
+    ${M.l.map(([n,bs])=>`<div class="lane"><strong>${esc(n)}</strong><div class="track">${bs.map(b=>`<div class="blk ${b[3]==='w'?'ord':'wait'}" title="${esc(b[2])}: ${b[1]-b[0]} min" data-l="${b[0]/S2.sc*100}" data-w="${(b[1]-b[0])/S2.sc*100}">${esc(b[2])}</div>`).join('')}</div></div>`).join('')}
+    <div class="axis"><div></div><div><span>0 min</span><span>${S2.sc} min</span></div></div>
+    <div id="kr" class="fb ${rf.guess===M.n?'ok':'no'}" style="margin-top:14px"><strong>${rf.guess===M.n?'Correcto':'Son'}: ${M.n} minutos.</strong>${esc(M.y)}</div>
+   </div>
+  </div>
+  <div class="two">
+   <div class="card" style="cursor:default"><h3>Concurrencia</h3><p>Una persona que intercala. Ayuda cuando hay <b>esperas</b>: red, disco, base de datos (I/O bound). En Python: <code>async</code>/<code>await</code>.</p></div>
+   <div class="card" style="cursor:default;border-color:var(--acc)"><h3>Paralelismo</h3><p>Varias personas a la vez. Ayuda cuando hay <b>mucho trabajo</b> de cálculo. Necesita <b>varios núcleos</b>.</p></div>
+  </div>`;
+  z.querySelectorAll('[data-ks]').forEach(b=>b.onclick=()=>{rf.ks=b.dataset.ks;rf.guess=null;kitchen()});
+  z.querySelectorAll('[data-km]').forEach(b=>b.onclick=()=>{rf.km=b.dataset.km;rf.guess=null;kitchen()});
+  const run=g=>{rf.guess=g;rf.anim=true;addScore('s7-cocina',g===M.n);kitchen();rf.anim=false;const v=document.getElementById('kv');
+    z.querySelectorAll('[data-g]').forEach(b=>{if(+b.dataset.g===M.n)b.classList.add('right');else if(+b.dataset.g===g)b.classList.add('wrong')});
+    const blks=[...v.querySelectorAll('.blk')];blks.forEach(b=>b.style.left=b.dataset.l+'%');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>blks.forEach(b=>b.style.width=b.dataset.w+'%')));
+    say(document.getElementById('kr').textContent);document.getElementById('kr').scrollIntoView({block:'nearest'})};
+  z.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>run(+b.dataset.g));
+  if(rf.guess!=null&&!rf.anim){const v=document.getElementById('kv');v.querySelectorAll('.blk').forEach(b=>{b.style.transition='none';b.style.left=b.dataset.l+'%';b.style.width=b.dataset.w+'%'});
+    z.querySelectorAll('[data-g]').forEach(b=>{if(+b.dataset.g===M.n)b.classList.add('right');else if(+b.dataset.g===rf.guess)b.classList.add('wrong')})}
+  keyHandler=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=3&&rf.guess==null&&document.getElementById('labzone')){e.preventDefault();run(S2.opts[n-1])}};
+}
+
+function corsVerdict(c){
+  const host=u=>u.replace('https://','');
+  if(c.page===c.api)return['ok','Pasa: es el mismo origen',`La página y los datos están en ${host(c.page)}. No hay origen cruzado, así que CORS ni siquiera interviene.`];
+  if(c.hdr==='none')return['no','Bloqueada',`Es origen cruzado y ${host(c.api)} no ha enviado Access-Control-Allow-Origin. Sin lista de invitados, el portero no deja pasar a nadie.`];
+  if(c.hdr==='*')return['warn','Pasa… pero es inseguro',c.page.includes('malvado')?'El asterisco deja pasar a cualquiera, también a la web malvada. Así se podrían robar datos. Por eso nunca se usa * en datos privados.':'Pasa, pero con el asterisco también pasaría cualquier web maliciosa. Lo correcto es una lista blanca con tienda.com.'];
+  if(c.hdr==='null')return['no','Bloqueada (y mal configurada)','La página no tiene origen null, así que no coincide y se bloquea. Pero permitir null es un error grave: abre la puerta a peticiones no autorizadas. Nunca se pone.'];
+  if(c.hdr===c.page)return['ok','Pasa',`${host(c.page)} está en la lista de invitados. Así se hace bien: una lista blanca con dominios concretos.`];
+  return['no','Bloqueada: ¡ataque frenado!',`${host(c.page)} no está en la lista: el servidor solo deja leer a ${host(c.hdr)}. El portero ha hecho su trabajo.`];
+}
+function portero(){
+  const z=document.getElementById('labzone');if(!z)return;const c=rf.cs;
+  const grp=(key,label,opts)=>`<div class="pickrow"><strong>${label}</strong><div class="pick">${opts.map(([v,t])=>`<button class="btn" data-k="${key}" data-v="${esc(v)}" aria-pressed="${c[key]===v}">${esc(t)}</button>`).join('')}</div></div>`;
+  const [cls,title,why]=corsVerdict(c);
+  const host=u=>u.replace('https://','');
+  z.innerHTML=`<h2>Simulador: el portero CORS</h2>
+  <div class="stage">
+   ${grp('page','1. La página que hace la petición está en…',[['https://tienda.com','tienda.com'],['https://malvado.com','malvado.com (web maliciosa)']])}
+   ${grp('api','2. Pide datos a…',[['https://tienda.com','tienda.com'],['https://api-pagos.com','api-pagos.com']])}
+   ${grp('hdr','3. El servidor responde con Access-Control-Allow-Origin:',[['none','(no envía la cabecera)'],['https://tienda.com','https://tienda.com'],['*','*'],['null','null']])}
+   <button class="btn main" id="go">¿Pasa o no pasa?</button>
+   <div id="cv" ${rf.shown==='cors'?'':'hidden'}>
+    <ol class="flow">
+     <li><span>La página de <b>${esc(host(c.page))}</b> pide datos a <b>${esc(host(c.api))}</b>.</span></li>
+     ${c.page===c.api?'<li><span>Es el mismo sitio: no hay origen cruzado. El navegador no tiene que comprobar nada.</span></li>':`<li><span>El servidor de ${esc(host(c.api))} responde ${c.hdr==='none'?'<b>sin</b> la cabecera Access-Control-Allow-Origin':`con <code>Access-Control-Allow-Origin: ${esc(c.hdr)}</code>`}.</span></li><li><span>El navegador (el portero) comprueba si <b>${esc(host(c.page))}</b> está en esa lista.</span></li>`}
+    </ol>
+    <div class="fb ${cls==='ok'?'ok':'no'}" ${cls==='warn'?'style="border-left-color:#c77700;background:light-dark(#fff4e0,#3a2a10)"':''}><span class="verdict">${esc(title)}</span><br>${esc(why)}</div>
+   </div>
+  </div>`;
+  z.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{c[b.dataset.k]=b.dataset.v;rf.shown=true;portero();const f=z.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`);f&&f.focus()});
+  document.getElementById('go').onclick=()=>{rf.shown='cors';addScore('s6-portero',true);portero();const v=document.getElementById('cv');say(v.textContent);v.scrollIntoView({block:'nearest'})};
+  keyHandler=null;
+}
+
 /* ---------- Rutas ---------- */
-const VIEWS={inicio:home,tarjetas:cards,test,retos:()=>{rd=null;retos()},url,simulador:()=>{sm.guess=null;sim()}};
+const VIEWS={inicio:home,refuerzo:()=>{rf.step=0;rf.guess=null;rf.shown=false;refuerzo()},tarjetas:cards,test,retos:()=>{rd=null;retos()},url,simulador:()=>{sm.guess=null;sim()}};
 function route(){
   const h=(location.hash||'#inicio').slice(1);const v=VIEWS[h]?h:'inicio';
   document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
