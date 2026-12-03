@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio HTTP · Unidad 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calma, clara, de estudio; sin prisas ni cronómetros.
+   IDEA: un inspector de mensajes HTTP, como las herramientas de red del navegador.
+   PICTURE: cada actividad es el propio objeto (la URL troceada, el mensaje línea a línea, la cola de pedidos).
+   COLOUR and TYPE: blanco y tinta, naranja de puntero como único acento; Atkinson Hyperlegible + JetBrains Mono.
+   LAYOUT: una columna ancha, botones grandes, todo manejable con teclado (Tab, Enter, 1-5, flechas). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131417);--panel:light-dark(#f3f4f6,#1d1f24);--line:light-dark(#d6d8dd,#353841);--ink:light-dark(#121316,#f2f3f5);--soft:light-dark(#4a4f59,#b3b8c2);--acc:#ff4f00;--acc-ink:light-dark(#b33600,#ff8a52);--ok:light-dark(#00704a,#3ccf8e);--ok-bg:light-dark(#e3f6ee,#123326);--bad:light-dark(#b3261e,#ff8a80);--bad-bg:light-dark(#fdeceb,#3a1a18);--fs:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs);scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
+.bar{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(4vw,14px)}
+.brand{font-weight:700;margin-right:auto;font-size:1.05rem}
+.brand span{color:var(--acc-ink)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#111}
+.btn:hover,nav a:hover{border-color:var(--ink)}
+:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+.size{display:flex;gap:6px}.size .btn{min-width:52px;padding:8px}
+main{max-width:1100px;margin:auto;padding:24px max(4vw,14px) 64px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.08;margin:.2em 0 .3em;text-wrap:balance}
+h2{font-size:1.4rem;margin:1.2em 0 .4em}
+.lead{color:var(--soft);max-width:62ch;margin-top:0}
+.req{background:var(--panel);border-radius:14px;padding:20px;margin:18px 0 26px;overflow-x:auto}
+.req .ln{font-family:"JetBrains Mono",monospace;font-size:clamp(1rem,2.6vw,1.5rem);white-space:nowrap}
+.req .ln b{color:var(--acc-ink)}
+.req .tags{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;color:var(--soft);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{border:2px solid var(--line);border-radius:14px;padding:18px;background:var(--bg);display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card:hover{border-color:var(--ink)}
+.card h3{margin:0;font-size:1.15rem}.card p{margin:0;color:var(--soft);font-size:.92rem}
+.chip{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.meter{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.filters .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{border:2px solid var(--ink);border-radius:16px;padding:clamp(18px,3vw,32px);background:var(--bg)}
+.prompt{font-size:clamp(1.25rem,2.6vw,1.6rem);font-weight:700;line-height:1.3;margin:0 0 18px;text-wrap:pretty}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;min-height:60px;padding:12px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:1.05rem;cursor:pointer;width:100%}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt kbd{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--panel);font:700 .95rem "JetBrains Mono",monospace}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}.opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.opt:disabled{cursor:default;opacity:1}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;font-size:1.02rem}
+.fb.ok{background:var(--ok-bg);border-left:6px solid var(--ok)}.fb.no{background:var(--bad-bg);border-left:6px solid var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:18px;color:var(--soft)}
+.flash{min-height:260px;display:grid;place-items:center;text-align:center;font-size:clamp(1.4rem,3.4vw,2.1rem);font-weight:700;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:28px;width:100%;color:var(--ink);font-family:inherit}
+.flash.back{font-size:clamp(1.05rem,2.2vw,1.3rem);font-weight:400;background:var(--bg);border-color:var(--acc)}
+.url{display:flex;flex-wrap:wrap;gap:4px;font-family:"JetBrains Mono",monospace;font-size:clamp(1rem,2.4vw,1.35rem);margin-bottom:18px}
+.seg{min-height:56px;padding:8px 10px;border:2px dashed var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.seg:hover:not(:disabled){border-style:solid;border-color:var(--ink)}
+.seg.done{border-style:solid;border-color:var(--ok);background:var(--ok-bg);cursor:default}
+.seg small{display:block;font-family:"Atkinson Hyperlegible",sans-serif;font-size:.72rem;color:var(--ok);font-weight:700}
+.seg.shake{border-color:var(--bad);background:var(--bad-bg)}
+.msg{font-family:"JetBrains Mono",monospace;background:var(--panel);border-radius:12px;padding:14px;font-size:.95rem;margin-bottom:16px;overflow-x:auto}
+.msg div{white-space:pre;padding:3px 8px;border-radius:6px;min-height:1.6em}
+.msg .now{outline:3px solid var(--acc);background:var(--bg)}
+.msg .tagged::after{content:attr(data-t);margin-left:14px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;color:var(--ok)}
+.lane{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
+.lane .track{position:relative;height:40px;background:var(--panel);border-radius:8px;overflow:hidden}
+.lane .blk{position:absolute;top:0;bottom:0;border-radius:8px;display:flex;align-items:center;padding-left:8px;font-size:.8rem;font-weight:700;color:#111;white-space:nowrap;overflow:hidden;width:0;transition:width .9s linear}
+.blk.ord{background:var(--acc)}.blk.wait{background:repeating-linear-gradient(45deg,#ffd2bd 0 8px,#ffe7dc 8px 16px)}
+.axis{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;font-size:.8rem;color:var(--soft)}
+.axis div:last-child{display:flex;justify-content:space-between}
+.big{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.note{font-size:.85rem;color:var(--soft)}
+@media(max-width:600px){header{position:static}.lane,.axis{grid-template-columns:7em minmax(0,1fr)}.lane strong{font-size:.8rem;overflow-wrap:anywhere}nav a{min-height:48px;padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.lane .blk{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">Laboratorio HTTP <span>· Unidad 1</span></div>
+  <nav aria-label="Actividades">
+    <a href="#inicio">Inicio</a><a href="#tarjetas">Tarjetas</a><a href="#test">Test</a><a href="#retos">Retos</a><a href="#url">URL</a><a href="#simulador">Síncrono/asíncrono</a>
+  </nav>
+  <div class="size" role="group" aria-label="Tamaño de letra"><button class="btn" id="fsm" aria-label="Letra más pequeña">A−</button><button class="btn" id="fsp" aria-label="Letra más grande">A+</button></div>
+</div></header>
+<main id="app" tabindex="-1"></main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+{
+const S={1:'S1 · La web',2:'S2 · Cliente–servidor',3:'S3 · Servidor y módulos',4:'S4 · URL y verbos',5:'S5 · Mensajes y cabeceras',6:'S6 · Códigos, CORS, estado',7:'S7 · Programación paralela'};
+
+const CARDS=[
+[1,'Web 1.0','Hasta 2003. Páginas estáticas para informar o vender; casi sin interacción.'],
+[1,'Web 2.0','Desde 2004. Los usuarios participan y crean contenido: redes sociales, blogs, wikis.'],
+[1,'Web 3.0','Desde 2010. Web semántica: conecta la información para que las máquinas la procesen (IA, asistentes).'],
+[1,'Web 4.0','Evolución teórica: objetos y dispositivos interconectados (Internet de las Cosas).'],
+[1,'Frontend','La parte visible de la web, con la que interactúa el usuario. HTML, CSS y JavaScript.'],
+[1,'Backend','La parte que no se ve: servidor, bases de datos, autenticación. PHP, Python, Ruby, Node.js.'],
+[1,'Aplicación estática','Muestra información que no cambia; sin interacción significativa.'],
+[1,'Aplicación dinámica','El contenido cambia según las acciones del usuario; suele usar base de datos.'],
+[1,'Aplicación progresiva','Se puede instalar, funciona sin conexión y envía notificaciones, como una app nativa.'],
+[1,'CMS','Gestor de contenidos (WordPress, Joomla): editar una web sin saber programar.'],
+[2,'Cliente','Programa o dispositivo que inicia la comunicación y recibe la respuesta: navegador, app móvil.'],
+[2,'Servidor','Ordenador o programa que espera peticiones, las procesa y responde.'],
+[2,'Red','Medio por el que se comunican cliente y servidor, con protocolos como TCP/UDP y HTTP.'],
+[2,'Dirección de transporte','Dirección IP + puerto. El servidor expone una fija; el cliente usa la suya para recibir la respuesta.'],
+[3,'Servidor web','Aplicación que expone un puerto y entiende HTTP. Para ejecutar código necesita módulos.'],
+[3,'Módulo','Pieza que se carga en el servidor para ejecutar código (por ejemplo, PHP para las páginas .php).'],
+[3,'WSGI','Comunicación servidor–módulo síncrona o bloqueante: el servidor espera sin hacer nada más.'],
+[3,'ASGI','Comunicación asíncrona: atiende peticiones nuevas antes de acabar la anterior. WebSockets y HTTP/2.'],
+[3,'Condición de carrera','Varias tareas asíncronas terminan en un orden que cambia el resultado final (por ejemplo, += sobre un valor común).'],
+[3,'Bucle de eventos','Ejecuta funciones asíncronas sin bloquear el hilo principal y procesa sus resultados con callbacks.'],
+[3,'Promesa','Objeto que representa un valor que estará disponible en el futuro. Mejora la legibilidad y los errores.'],
+[4,'HTTP','Protocolo cliente–servidor de petición y respuesta, sin estado.'],
+[4,'Sin estado','No guarda información de las peticiones anteriores: cada una es independiente.'],
+[4,'Parámetros de URL','Van tras ? y se separan con &. Solo con GET. Un espacio se codifica como %20.'],
+[4,'GET','Obtener información. No cambia nada en el servidor.'],
+[4,'POST','Crear un recurso nuevo enviando datos.'],
+[4,'PUT','Actualizar un recurso completo, enviando todos sus datos.'],
+[4,'PATCH','Actualizar solo una parte de un recurso.'],
+[4,'DELETE','Eliminar un recurso.'],
+[5,'Línea de petición','Primera línea de una petición: verbo + ruta + versión. GET /pagina HTTP/1.1'],
+[5,'Línea de estado','Primera línea de una respuesta: versión + código + texto. HTTP/1.1 200 OK'],
+[5,'Cabeceras','Pares Clave: Valor, una por línea, separadas del cuerpo por una línea en blanco.'],
+[5,'Cuerpo','El contenido real: datos de un formulario o JSON en un POST; el HTML en una respuesta.'],
+[5,'Path vs query','En /questions/tagged/fastapi?sort=Newest, el path es la ruta y la query lo que va tras ?.'],
+[5,'Tipo MIME','tipo/subtipo que identifica el formato: text/html, image/png, application/json.'],
+[5,'Content-Type','Cabecera con el tipo MIME del contenido.'],
+[5,'Cache-Control · Expires · Age','Cuánto tiempo guardar en caché · fecha de caducidad · cuánto lleva guardado.'],
+[5,'Location','Cabecera de redirección con la nueva URL del recurso.'],
+[5,'Set-Cookie · Authorization','Enviar una cookie al navegador · credenciales para autenticarse.'],
+[5,'Content-Security-Policy','Dice de dónde se pueden cargar recursos; previene la inyección de código.'],
+[5,'Caché','Almacén temporal de recursos ya pedidos. Menos transmisiones, pero riesgo de versiones viejas.'],
+[6,'Familias de códigos','1xx informativa · 2xx satisfactoria · 3xx redirección · 4xx error del cliente · 5xx error del servidor.'],
+[6,'200 · 201','OK · Created (se ha creado un recurso, típico de POST).'],
+[6,'400 · 404 · 500','Petición incorrecta · no encontrado · error interno del servidor.'],
+[6,'CORS','El navegador bloquea peticiones a otro dominio salvo que el servidor las permita.'],
+[6,'Access-Control-Allow-Origin','Cabecera con los orígenes autorizados. Lista blanca; sin * indiscriminado; nunca null.'],
+[6,'Protocolo con estado','Recuerda la sesión entre peticiones: TCP, FTP, Telnet.'],
+[6,'Guardar el estado','En ficheros, tablas de BBDD, memoria o cookies. En PHP con $_SESSION.'],
+[7,'Concurrencia','Organizar varias tareas intercalándolas: avanzan todas, pero no a la vez.'],
+[7,'Paralelismo','Ejecutar varias tareas a la vez de verdad. Necesita varios núcleos.'],
+[7,'I/O bound','Operación cuyo tiempo depende de esperar: red, disco, base de datos, API remota.'],
+[7,'async def','Declara una función que puede pausarse en cada await.'],
+[7,'await','Espera a una operación asíncrona dejando hacer otra cosa. Solo dentro de async def.'],
+[7,'Callback','Función que se pasa como argumento y se ejecuta cuando ocurre un evento o termina una tarea.'],
+[7,'Herramientas de paralelismo','Node.js: worker_threads y cluster · Python: threading y multiprocessing · PHP: parallel.']
+];
+
+const QS=[
+[1,'¿Qué caracteriza a la Web 2.0?',['Páginas estáticas para informar','La participación de los usuarios creando contenido','La interconexión de objetos','La web semántica'],1,'En la 2.0 el usuario pasa de consumir a crear y compartir: redes sociales, blogs, wikis.'],
+[1,'¿Qué lenguaje NO es de backend?',['PHP','Python','CSS','Ruby'],2,'CSS es de frontend: da estilo a lo que se ve.'],
+[1,'Una app que se instala, funciona sin conexión y notifica es…',['Estática','Dinámica','Progresiva','Corporativa'],2,'Las progresivas simulan funciones de las apps nativas.'],
+[1,'WordPress y Joomla son…',['CMS','APIs','Servidores web','Bases de datos'],0,'Gestores de contenido: permiten editar sin saber programar.'],
+[1,'¿Por qué el PDF dice que las etapas de la web “conviven”?',['Porque son la misma cosa','Porque la evolución es progresiva y lo nuevo no está implantado del todo','Porque la Web 1.0 ha desaparecido','Porque solo existe la 4.0'],1,'Hoy hay webs de todas las etapas a la vez.'],
+[2,'¿Quién inicia la comunicación?',['El servidor','La red','El cliente','El router'],2,'El cliente envía la solicitud; el servidor espera.'],
+[2,'La dirección de transporte en TCP/IP es…',['Dominio y ruta','IP y puerto','Protocolo y dominio','Usuario y contraseña'],1,'El servidor expone una IP y un puerto; el cliente usa los suyos.'],
+[2,'¿Cuál es el paso 2 del modelo cliente–servidor?',['El cliente pide','El servidor procesa la petición','El servidor responde','El cliente muestra la página'],1,'Pide → procesa → responde → muestra.'],
+[2,'Un navegador web es un ejemplo de…',['Servidor','Cliente','Red','Protocolo'],1,'Inicia la comunicación y recibe la respuesta.'],
+[2,'¿Cómo distingue un ordenador si una petición va al servidor web o al de correo?',['Por la IP','Por el puerto','Por el color','Por la cabecera Host solo'],1,'Cada servicio escucha en su propio puerto.'],
+[3,'Para que un servidor web ejecute PHP hace falta…',['Nada','Cargar y configurar un módulo','Usar PUT','Instalar Wireshark'],1,'El servidor solo entiende HTTP; el código lo ejecuta el módulo.'],
+[3,'WSGI es un mecanismo…',['Asíncrono con WebSockets','Síncrono o bloqueante','De caché','De seguridad'],1,'El servidor espera la respuesta del módulo sin hacer nada más.'],
+[3,'¿Qué aporta ASGI frente a WSGI?',['Solo HTTP/1.0','Asincronía, WebSockets y HTTP/2','Guardar el estado','Menos complejidad'],1,'Es más moderno, aunque programar asíncrono es más difícil.'],
+[3,'Una condición de carrera ocurre cuando…',['El servidor tarda mucho','El orden en que terminan las tareas cambia el resultado','Falta una cabecera','Se pierde la conexión'],1,'Ejemplo: dos tareas hacen += sobre el mismo valor.'],
+[3,'Una forma de evitar condiciones de carrera es…',['Modificar el mismo valor desde todas las tareas','Construir valores nuevos y unirlos al final (Promise.all)','Quitar el await','Usar WSGI siempre'],1,'Mejor recoger resultados y unirlos que modificar algo compartido.'],
+[3,'Una promesa es…',['Un código de estado','Un objeto que representa un valor futuro','Una cabecera','Un módulo de PHP'],1,'Como el ticket con número: aún no tienes la comida, pero llegará.'],
+[4,'Que HTTP sea “sin estado” significa que…',['No tiene códigos de estado','No guarda información de peticiones anteriores','No usa TCP','No tiene cabeceras'],1,'Cada petición se trata de forma independiente.'],
+[4,'En una URL, los parámetros empiezan con…',['#','&','?','/'],2,'? los inicia y & separa uno de otro.'],
+[4,'Un espacio en un parámetro se codifica como…',['%20','%2F','&20','+20'],0,'% seguido del valor hexadecimal: 20 es el espacio.'],
+[4,'Para cambiar solo el correo de un usuario se usa…',['GET','POST','PUT','PATCH'],3,'PATCH actualiza una parte; PUT reemplaza todo.'],
+[4,'Para crear un recurso nuevo se usa…',['POST','PUT','GET','DELETE'],0,'POST envía datos para crear.'],
+[4,'En https://www.hostinger.es/tutoriales, “hostinger.es” es…',['El protocolo','El subdominio','El dominio','La ruta'],2,'www es el subdominio y /tutoriales la ruta.'],
+[5,'La primera línea de una respuesta HTTP se llama…',['Línea de petición','Línea de estado','Cabecera','Cuerpo'],1,'Versión + código + texto, por ejemplo HTTP/1.1 200 OK.'],
+[5,'Las cabeceras y el cuerpo se separan con…',['Un punto y coma','Una línea en blanco','El símbolo &','Nada'],1,'Siempre una línea en blanco.'],
+[5,'La cabecera con el tipo MIME es…',['Content-Length','Content-Type','Accept-Encoding','Host'],1,'Content-Type: text/html, application/json…'],
+[5,'La cabecera que indica la nueva URL en una redirección es…',['Host','Location','Age','Expires'],1,'Location acompaña a los códigos 3xx.'],
+[5,'image/png es…',['Un código de estado','Un tipo MIME','Una cabecera','Un verbo'],1,'tipo/subtipo.'],
+[5,'Cambias tu CSS y al recargar no cambia nada. Lo más probable es…',['Error 500','La caché','CORS','Un verbo incorrecto'],1,'El navegador usa la copia guardada. Ctrl + F5.'],
+[5,'En …/questions/tagged/fastapi?sort=Newest, “sort=Newest” es…',['El path','Un parámetro de path','La query','El dominio'],2,'Lo que va tras ? es la query.'],
+[6,'Un 404 pertenece a la familia…',['2xx','3xx','4xx','5xx'],2,'Error del cliente: el recurso no existe.'],
+[6,'Un POST que crea un usuario correctamente devuelve…',['200','201','301','500'],1,'201 Created.'],
+[6,'La base de datos se cae y el servidor no puede responder. Código…',['400','404','500','201'],2,'Es culpa del servidor: 5xx.'],
+[6,'La cabecera que autoriza el origen cruzado es…',['Access-Control-Allow-Origin','Authorization','Set-Cookie','Content-Security-Policy'],0,'Indica qué orígenes externos pueden acceder.'],
+[6,'¿Qué riesgo tiene Access-Control-Allow-Origin: * en una API privada?',['Ninguno','Cualquier origen puede acceder a los recursos','Bloquea todas las peticiones','Desactiva HTTPS'],1,'Se pierde la protección: mejor una lista blanca.'],
+[6,'Es un protocolo con estado…',['HTTP','FTP','HTTPS','Ninguno'],1,'TCP, FTP y Telnet recuerdan la sesión.'],
+[6,'Para una API, el PDF recomienda en general…',['Con estado','Sin estado','Guardar todo en cookies','Usar FTP'],1,'API sin estado; aplicación web, guardar el estado.'],
+[7,'El paralelismo se diferencia de la concurrencia en que…',['Intercala tareas','Ejecuta a la vez y necesita varios núcleos','Solo existe en PHP','No usa CPU'],1,'Concurrencia organiza; paralelismo ejecuta a la vez.'],
+[7,'¿Dónde se puede usar await en Python?',['En cualquier sitio','Solo dentro de una función async def','Solo en JavaScript','Solo en el módulo WSGI'],1,'async def le dice a Python que esa función puede pausarse.'],
+[7,'¿Cuál NO es una operación I/O bound?',['Leer un fichero','Consultar una API','Sumar dos números','Esperar una consulta SQL'],2,'Sumar es trabajo de CPU, sin esperas.'],
+[7,'Tres tareas de 3 s que solo esperan, lanzadas con asyncio.gather, tardan unos…',['9 s','3 s','1 s','27 s'],1,'Las esperas se solapan.'],
+[7,'Un callback es…',['Un código de estado','Una función pasada como argumento que se ejecuta después','Un tipo MIME','Un puerto'],1,'Se ejecuta cuando ocurre el evento o termina la tarea.'],
+[7,'En Python, para procesos en sistemas multinúcleo se usa…',['worker_threads','multiprocessing','parallel','cluster'],1,'worker_threads y cluster son de Node.js; parallel, de PHP.']
+];
+
+const DECKS={
+etapa:{s:1,t:'¿Qué etapa de la web?',o:['Web 1.0','Web 2.0','Web 3.0','Web 4.0'],i:[
+['La web de un restaurante de 1999 con la carta en texto',0,'Estática, solo informa.'],['YouTube: los usuarios suben sus vídeos',1,'El usuario crea contenido.'],['Un asistente que entiende “recuérdame comprar pan al salir”',2,'Web semántica e IA.'],['Una lavadora que avisa al móvil cuando termina',3,'Internet de las Cosas.'],['Wikipedia',1,'Los usuarios escriben los artículos.'],['Un reloj que envía tu ritmo cardiaco a una app',3,'Objetos conectados.']]},
+front:{s:1,t:'¿Frontend o backend?',o:['Frontend','Backend'],i:[
+['El color de un botón',0,'Se ve: CSS.'],['Comprobar si la contraseña es correcta',1,'Autenticación en el servidor.'],['Guardar un pedido en la base de datos',1,'BBDD = backend.'],['La animación al pasar el ratón',0,'JavaScript o CSS en el navegador.'],['El menú desplegable de la web',0,'Lo que el usuario ve y toca.'],['Calcular el precio final con descuentos en el servidor',1,'Ocurre en el servidor.']]},
+csr:{s:2,t:'¿Cliente, servidor o red?',o:['Cliente','Servidor','Red'],i:[
+['Chrome',0,'Inicia la petición.'],['El ordenador que guarda el buscador de Google',1,'Espera y responde.'],['El router y la fibra',2,'El medio de comunicación.'],['La app de Gmail del móvil',0,'Pide los correos.'],['El programa que escucha en el puerto 80',1,'Espera peticiones HTTP.']]},
+asgi:{s:3,t:'¿WSGI o ASGI?',o:['WSGI','ASGI'],i:[
+['Un chat en tiempo real con WebSockets',1,'Solo ASGI soporta WebSockets.'],['El servidor espera bloqueado a que el módulo responda',0,'Síncrono o bloqueante.'],['Puede servir peticiones nuevas antes de terminar la anterior',1,'Asíncrono.'],['Soporta HTTP/2',1,'Es la opción moderna.'],['Programación más sencilla, sin condiciones de carrera',0,'Lo síncrono es más fácil de razonar.']]},
+verbo:{s:4,t:'Elige el verbo HTTP',o:['GET','POST','PUT','PATCH','DELETE'],i:[
+['Ver mi perfil',0,'Solo leer.'],['Registrar un usuario nuevo',1,'Crear.'],['Cambiar solo mi foto de perfil',3,'Una parte.'],['Borrar un comentario',4,'Eliminar.'],['Reemplazar todos los datos de una dirección de envío',2,'Completo.'],['Consultar la lista de productos',0,'Leer.'],['Publicar una foto nueva',1,'Crear.'],['Corregir solo el precio de un producto',3,'Parcial.']]},
+partes:{s:5,t:'¿Qué parte del mensaje es?',o:['Línea de petición','Línea de estado','Cabecera','Línea en blanco','Cuerpo'],i:[
+['POST /action_page.php HTTP/1.1',0,'Verbo + ruta + versión.'],['Host: www.w3schools.com',2,'Clave: Valor.'],['Content-Type: application/x-www-form-urlencoded',2,'Clave: Valor.'],['(línea vacía entre las cabeceras y los datos)',3,'Separa cabeceras y cuerpo.'],['fname=John&lname=Doe',4,'Los datos del formulario.'],['HTTP/1.1 200 OK',1,'Versión + código + texto.'],['Cache-Control: private, max-age=0',2,'Cabecera de caché.'],['<!doctype html><html>…</html>',4,'El contenido de la respuesta.'],['GET /buscar?q=lentejas HTTP/1.1',0,'Empieza por un verbo.'],['{"nombre":"Nagore"}',4,'Cuerpo JSON.']]},
+cab:{s:5,t:'¿Qué cabecera usarías?',o:['Content-Type','Authorization','Location','Cache-Control','Set-Cookie'],i:[
+['Decir que envías JSON',0,'application/json.'],['Mandar el token de acceso',1,'Credenciales.'],['Indicar que el recurso se ha movido',2,'Redirección.'],['Guardar en caché una hora',3,'max-age=3600.'],['Que el navegador guarde una cookie de sesión',4,'Del servidor al navegador.']]},
+familia:{s:6,t:'¿De qué familia es el código?',o:['1xx informativa','2xx satisfactoria','3xx redirección','4xx error del cliente','5xx error del servidor'],i:[
+['302',2,'Empieza por 3.'],['503',4,'Empieza por 5.'],['201',1,'Created.'],['403',3,'Forbidden: culpa del cliente.'],['101',0,'Empieza por 1.'],['404',3,'Not Found.'],['500',4,'Error interno.'],['200',1,'OK.']]},
+codigo:{s:6,t:'¿Qué código devolverías?',o:['200','201','400','404','500'],i:[
+['El usuario pide un producto que no existe',3,'No encontrado.'],['Se crea un usuario nuevo con POST',1,'Created.'],['El servidor no puede conectar con su base de datos',4,'Culpa del servidor.'],['El formulario llega con datos mal formados',2,'Bad Request.'],['Se muestra la página de inicio sin problemas',0,'OK.']]},
+cors:{s:6,t:'Portero CORS: ¿qué hace el navegador?',o:['Deja pasar la petición','La bloquea','Pasa, pero es inseguro'],i:[
+['app.miweb.com pide a api.otraweb.com, que responde sin Access-Control-Allow-Origin',1,'Origen cruzado sin permiso.'],['app.miweb.com pide a api.otraweb.com, que responde Access-Control-Allow-Origin: https://app.miweb.com',0,'Está en la lista blanca.'],['Cualquier web pide a la API del banco, que responde Access-Control-Allow-Origin: *',2,'El comodín deja entrar a cualquiera.'],['La página de www.sitio-a.com pide un recurso a www.sitio-a.com',0,'Mismo origen: no hay origen cruzado.'],['La API permite el origen null',2,'Nunca hay que permitir null.']]},
+estado:{s:6,t:'¿Con estado o sin estado?',o:['Con estado','Sin estado'],i:[
+['HTTP',1,'Cada petición es independiente.'],['FTP',0,'Recuerda la sesión.'],['TCP',0,'Protocolo con estado.'],['Una API REST pública del tiempo',1,'Las APIs, en general, sin estado.'],['Telnet',0,'Ejemplo del PDF.']]},
+para:{s:7,t:'¿Concurrencia o paralelismo?',o:['Concurrencia','Paralelismo'],i:[
+['Una persona cocina mientras hierve el agua y pone la mesa',0,'Intercala tareas.'],['Cuatro personas cocinan cuatro platos a la vez',1,'A la vez de verdad.'],['Un servidor de un núcleo atiende a muchos usuarios que esperan a la BBDD',0,'Intercala esperas.'],['Un programa reparte el trabajo en 8 núcleos con multiprocessing',1,'Varios núcleos.'],['JavaScript con un solo hilo y un bucle de eventos',0,'Organiza tareas.']]}
+};
+
+const URLS=[
+{u:[['https://','protocolo'],['www','subdominio'],['.hostinger.es','dominio'],['/tutoriales/que-es-un-dominio-web','ruta']]},
+{u:[['https://','protocolo'],['tienda','subdominio'],['.ejemplo.com','dominio'],['/productos/zapatillas','ruta'],['?talla=38&color=rojo','parámetros']]},
+{u:[['https://','protocolo'],['www','subdominio'],['.stackoverflow.com','dominio'],['/questions/tagged/fastapi','ruta'],['?sort=Newest&uqlid=26120','parámetros']]},
+{u:[['http://','protocolo'],['api','subdominio'],['.tienda.com','dominio'],['/usuarios/25/pedidos','ruta'],['?estado=enviado&limite=10','parámetros']]}
+];
+const ASK={protocolo:'el protocolo',subdominio:'el subdominio (host)',dominio:'el dominio',ruta:'la ruta (recurso)','parámetros':'los parámetros'};
+
+const app=document.getElementById('app'),live=document.getElementById('live');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('labhttp-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('labhttp-'+k,JSON.stringify(v))}catch(e){}}};
+const say=t=>{live.textContent='';setTimeout(()=>{live.textContent=t},30)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let keyHandler=null;
+document.addEventListener('keydown',e=>{if(keyHandler&&!e.altKey&&!e.ctrlKey&&!e.metaKey)keyHandler(e)});
+
+let fs=store.get('fs',18);
+const applyFs=()=>document.documentElement.style.setProperty('--fs',fs+'px');applyFs();
+document.getElementById('fsp').onclick=()=>{fs=Math.min(fs+2,28);applyFs();store.set('fs',fs)};
+document.getElementById('fsm').onclick=()=>{fs=Math.max(fs-2,14);applyFs();store.set('fs',fs)};
+
+const score=store.get('score',{});
+const addScore=(k,ok)=>{const s=score[k]||[0,0];s[1]++;if(ok)s[0]++;score[k]=s;store.set('score',score)};
+const sessPct=n=>{let a=0,t=0;for(const k in score){if(k.startsWith('s'+n+'-')){a+=score[k][0];t+=score[k][1]}}return t?Math.round(a/t*100):null};
+
+function filterBar(cur,onPick,withAll=true){
+  const keys=withAll?['0',...Object.keys(S)]:Object.keys(S);
+  return `<div class="filters" role="group" aria-label="Filtrar por sesión">${keys.map(k=>`<button class="btn" data-f="${k}" aria-pressed="${String(k)===String(cur)}">${k==='0'?'Todas':'S'+k}</button>`).join('')}</div>`;
+}
+function bindFilter(fn){app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>fn(b.dataset.f))}
+
+/* ---------- Inicio ---------- */
+function home(){
+  keyHandler=null;
+  app.innerHTML=`<h1>Practica la Unidad 1 a tu ritmo</h1>
+  <p class="lead">Sin cronómetro. Todo se puede hacer con el teclado: Tab para moverte, Enter para elegir, y los números 1 a 5 para responder.</p>
+  <div class="req" aria-label="Ejemplo de línea de petición HTTP"><div class="ln"><b>GET</b> /unidad-1/http?alumna=nagore <b>HTTP/1.1</b></div>
+  <div class="tags"><span>verbo</span><span>ruta</span><span>query</span><span>versión</span></div></div>
+  <h2>Actividades</h2>
+  <div class="grid">
+   ${[['tarjetas','Tarjetas','El vocabulario de la unidad. Lee, piensa y da la vuelta.'],['test','Test por sesión','Preguntas tipo examen con la explicación de cada respuesta.'],['retos','Retos rápidos','Clasifica: verbos, códigos, partes del mensaje, CORS…'],['url','Diseccionador de URL','Pulsa cada trozo de una URL real.'],['simulador','Síncrono vs asíncrono','Predice cuánto tarda la cola de pedidos y compruébalo.']].map(([h,t,d])=>`<a class="card" href="#${h}" style="text-decoration:none"><h3>${t}</h3><p>${d}</p></a>`).join('')}
+  </div>
+  <h2>Tu progreso por sesión</h2>
+  <div class="grid">${Object.keys(S).map(n=>{const p=sessPct(n);return `<div class="card" style="cursor:default"><span class="chip">${esc(S[n])}</span><div class="meter" role="img" aria-label="${p==null?'Sin empezar':p+'% de aciertos'}"><i style="width:${p||0}%"></i></div><p>${p==null?'Sin empezar':p+'% de aciertos'}</p></div>`}).join('')}</div>
+  <p class="note" style="margin-top:18px">El progreso se guarda solo en este navegador. <button class="btn" id="reset" style="min-height:40px">Borrar progreso</button></p>`;
+  document.getElementById('reset').onclick=()=>{for(const k in score)delete score[k];store.set('score',score);home()};
+}
+
+/* ---------- Tarjetas ---------- */
+let fc={f:'0',list:[],i:0,back:false};
+function cards(){
+  fc.list=fc.f==='0'?CARDS:CARDS.filter(c=>String(c[0])===fc.f);
+  if(fc.i>=fc.list.length)fc.i=0;
+  const c=fc.list[fc.i];
+  app.innerHTML=`<h1>Tarjetas de vocabulario</h1><p class="lead">Intenta decir la definición en voz alta antes de girar la tarjeta.</p>
+  ${filterBar(fc.f)}
+  <button class="flash ${fc.back?'back':''}" id="flip" aria-label="${fc.back?'Definición':'Término'}: ${esc(fc.back?c[2]:c[1])}. Pulsa para girar.">${esc(fc.back?c[2]:c[1])}</button>
+  <div class="foot"><span class="chip">${esc(S[c[0]])}</span><span>${fc.i+1} de ${fc.list.length}</span></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="prev">← Anterior</button><button class="btn main" id="turn">Girar (espacio)</button><button class="btn" id="next">Siguiente →</button><button class="btn" id="mix">Barajar</button></div>`;
+  bindFilter(f=>{fc.f=f;fc.i=0;fc.back=false;cards()});
+  const go=d=>{fc.i=(fc.i+d+fc.list.length)%fc.list.length;fc.back=false;cards();document.getElementById('flip').focus()};
+  const turn=()=>{fc.back=!fc.back;cards();document.getElementById('flip').focus()};
+  document.getElementById('flip').onclick=turn;document.getElementById('turn').onclick=turn;
+  document.getElementById('prev').onclick=()=>go(-1);document.getElementById('next').onclick=()=>go(1);
+  document.getElementById('mix').onclick=()=>{CARDS.sort(()=>Math.random()-.5);fc.i=0;fc.back=false;cards()};
+  keyHandler=e=>{if(e.key==='ArrowRight'){e.preventDefault();go(1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}else if(e.key===' '&&document.activeElement.id!=='flip'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();turn()}};
+}
+
+/* ---------- Motor de preguntas (test y retos) ---------- */
+function runQuiz(cfg){
+  // cfg: {title, lead, items:[{p,o,a,why,k}], top, again}
+  let i=0,ok=0;const items=cfg.items;
+  const draw=()=>{
+    if(i>=items.length){
+      keyHandler=null;
+      const pct=Math.round(ok/items.length*100);
+      app.innerHTML=`${cfg.top||''}<div class="stage"><p class="prompt">Resultado: ${ok} de ${items.length}</p><p class="big">${pct}%</p><p>${pct>=80?'Muy bien: esto está dominado.':pct>=50?'Vas bien. Repasa las explicaciones de las que fallaste.':'Repasa esta sesión con las tarjetas y vuelve a intentarlo.'}</p><div class="row"><button class="btn main" id="again">Repetir</button><a class="btn" href="#inicio">Volver al inicio</a></div></div>`;
+      cfg.bind&&cfg.bind();
+      document.getElementById('again').onclick=cfg.again;document.getElementById('again').focus();say(`Resultado ${ok} de ${items.length}`);return;
+    }
+    const q=items[i];
+    app.innerHTML=`${cfg.top||''}<div class="stage"><p class="prompt" id="qp">${esc(q.p)}</p>
+     <div class="opts" role="group" aria-labelledby="qp">${q.o.map((t,j)=>`<button class="opt" data-j="${j}"><kbd>${j+1}</kbd><span>${esc(t)}</span></button>`).join('')}</div>
+     <div id="fb"></div>
+     <div class="foot"><span>${q.k?`<span class="chip">${esc(q.k)}</span> `:''}Pregunta ${i+1} de ${items.length} · ${ok} aciertos</span><button class="btn main" id="nx" hidden>Siguiente →</button></div></div>`;
+    cfg.bind&&cfg.bind();
+    const bs=[...app.querySelectorAll('.opt')];
+    const pick=j=>{
+      if(bs[0].disabled)return;
+      const right=j===q.a;if(right)ok++;
+      cfg.track&&cfg.track(q,right);
+      bs.forEach((b,x)=>{b.disabled=true;if(x===q.a)b.classList.add('right');else if(x===j)b.classList.add('wrong')});
+      const fb=document.getElementById('fb');
+      fb.innerHTML=`<div class="fb ${right?'ok':'no'}"><strong>${right?'Correcto.':'No es esa. La correcta es: '+esc(q.o[q.a])}</strong>${esc(q.why||'')}</div>`;
+      say((right?'Correcto. ':'Incorrecto. La correcta es '+q.o[q.a]+'. ')+(q.why||''));
+      const nx=document.getElementById('nx');nx.hidden=false;nx.onclick=()=>{i++;draw();const f=app.querySelector('.opt');f&&f.focus()};nx.focus();
+    };
+    bs.forEach(b=>b.onclick=()=>pick(+b.dataset.j));
+    keyHandler=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=q.o.length&&!bs[0].disabled){e.preventDefault();pick(n-1)}};
+  };
+  draw();
+}
+
+let tq={f:'0',n:10};
+function test(){
+  const pool=tq.f==='0'?QS:QS.filter(q=>String(q[0])===tq.f);
+  const items=shuffle(pool).slice(0,tq.f==='0'?12:pool.length).map(q=>({p:q[1],o:q[2],a:q[3],why:q[4],k:S[q[0]],s:q[0]}));
+  const top=`<h1>Test ${tq.f==='0'?'· simulacro (12 preguntas)':'· '+esc(S[tq.f])}</h1><p class="lead">Elige con el ratón o con las teclas 1 a 4. Después de cada respuesta verás por qué.</p>${filterBar(tq.f)}`;
+  runQuiz({items,top,again:test,bind:()=>bindFilter(f=>{tq.f=f;test()}),track:(q,r)=>addScore('s'+q.s+'-test',r)});
+}
+
+let rd=null;
+function retos(){
+  keyHandler=null;
+  if(!rd){
+    app.innerHTML=`<h1>Retos rápidos</h1><p class="lead">Cada reto es una ronda corta de clasificar. Elige uno.</p>
+    <div class="grid">${Object.entries(DECKS).map(([k,d])=>`<button class="card" data-d="${k}"><span class="chip">${esc(S[d.s])}</span><h3>${esc(d.t)}</h3><p>${d.i.length} casos</p></button>`).join('')}</div>`;
+    app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{rd=b.dataset.d;retos();const f=app.querySelector('.opt');f&&f.focus()});
+    return;
+  }
+  const d=DECKS[rd];
+  const items=shuffle(d.i).map(x=>({p:x[0],o:d.o,a:x[1],why:x[2]}));
+  const top=`<h1>${esc(d.t)}</h1><p class="row"><button class="btn" id="back">← Todos los retos</button><span class="chip">${esc(S[d.s])}</span></p>`;
+  runQuiz({items,top,again:retos,bind:()=>{document.getElementById('back').onclick=()=>{rd=null;retos()}},track:(q,r)=>addScore('s'+d.s+'-'+rd,r)});
+}
+
+/* ---------- Diseccionador de URL ---------- */
+let uq={i:0};
+function url(){
+  const U=URLS[uq.i%URLS.length];
+  const order=U.u.map(s=>s[1]);let step=0;const done=new Set();
+  const render=()=>{
+    const finished=step>=order.length;
+    app.innerHTML=`<h1>Diseccionador de URL</h1><p class="lead">Pulsa el trozo que se pide. Con teclado: Tab hasta el trozo y Enter.</p>
+    <div class="stage"><p class="prompt" id="up">${finished?'¡URL completa!':'Pulsa '+ASK[order[step]]}</p>
+    <div class="url" role="group" aria-labelledby="up">${U.u.map((s,j)=>`<button class="seg ${done.has(j)?'done':''}" data-j="${j}" ${done.has(j)?'aria-disabled="true"':''}>${done.has(j)?`<small>${esc(s[1])}</small>`:''}${esc(s[0])}</button>`).join('')}</div>
+    <div id="fb">${finished?`<div class="fb ok"><strong>Muy bien.</strong>${U.u.some(s=>s[1]==='parámetros')?'Recuerda: los parámetros empiezan con ? y se separan con &. Solo se usan con GET.':'Esta URL no lleva parámetros: todo lo que identifica el recurso va en la ruta.'}</div>`:''}</div>
+    <div class="foot"><span>URL ${uq.i%URLS.length+1} de ${URLS.length}</span><button class="btn main" id="nu">Otra URL →</button></div></div>`;
+    document.getElementById('nu').onclick=()=>{uq.i++;url()};
+    app.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{
+      const j=+b.dataset.j;if(done.has(j)||finished)return;
+      if(U.u[j][1]===order[step]){done.add(j);addScore('s4-url',true);say('Correcto: '+U.u[j][0]+' es '+ASK[order[step]]);step++;render();const nb=app.querySelector('.seg:not(.done)')||document.getElementById('nu');nb.focus()}
+      else{addScore('s4-url',false);b.classList.add('shake');document.getElementById('fb').innerHTML=`<div class="fb no"><strong>Ese trozo no es ${esc(ASK[order[step]])}.</strong>Es ${esc(ASK[U.u[j][1]])}. Prueba otra vez.</div>`;say('No. Ese trozo es '+ASK[U.u[j][1]]+'. Prueba otra vez.')}
+    });
+  };
+  keyHandler=null;render();
+}
+
+/* ---------- Simulador síncrono / asíncrono ---------- */
+const ORD=[['Hamburguesa',4],['Patatas',3],['Bebida',1]];
+let sm={mode:'sync',guess:null};
+function sim(){
+  keyHandler=null;
+  const take=1; // tiempo de tomar nota del pedido
+  const total=sm.mode==='sync'?ORD.reduce((a,o)=>a+take+o[1],0):Math.max(...ORD.map((o,k)=>(k+1)*take+o[1]));
+  const scale=ORD.reduce((a,o)=>a+take+o[1],0);
+  const choices=sm.mode==='sync'?[5,8,11]:[5,8,11];
+  let t0=0;
+  const lanes=ORD.map((o,k)=>{const start=sm.mode==='sync'?t0:k*take;if(sm.mode==='sync')t0+=take+o[1];return {n:o[0],s:start,w:o[1]}});
+  app.innerHTML=`<h1>Síncrono vs asíncrono</h1><p class="lead">Una sola cajera, tres pedidos. Tomar nota cuesta 1 minuto; luego cada pedido tarda en cocinarse lo que indica. Primero predice, después mira.</p>
+  <div class="filters" role="group" aria-label="Modo"><button class="btn" data-m="sync" aria-pressed="${sm.mode==='sync'}">Síncrono (WSGI)</button><button class="btn" data-m="async" aria-pressed="${sm.mode==='async'}">Asíncrono (ASGI)</button></div>
+  <div class="stage">
+   <p class="prompt" id="gp">${sm.mode==='sync'?'La cajera espera delante de la cocina hasta que sale cada pedido.':'La cajera toma nota, da un número y atiende al siguiente mientras se cocina.'} ¿Cuántos minutos tardan los tres pedidos?</p>
+   <div class="row" role="group" aria-labelledby="gp">${choices.map((c,j)=>`<button class="opt" style="width:auto;min-width:120px" data-g="${c}"><kbd>${j+1}</kbd><span>${c} min</span></button>`).join('')}</div>
+   <div id="vis" style="margin-top:22px" ${sm.guess==null?'hidden':''}>
+    ${lanes.map(l=>`<div class="lane"><strong>${esc(l.n)}</strong><div class="track"><div class="blk ord" data-l="${l.s/scale*100}" data-w="${take/scale*100}">nota</div><div class="blk wait" data-l="${(l.s+take)/scale*100}" data-w="${l.w/scale*100}">cocina ${l.w} min</div></div></div>`).join('')}
+    <div class="axis"><div></div><div><span>0 min</span><span>${scale} min</span></div></div>
+    <div id="res" class="fb" style="margin-top:16px"></div>
+   </div>
+  </div>
+  <p class="note">Con asíncrono, las esperas se solapan: lo que tarda es el pedido más largo más el tiempo de tomar las notas. Es lo que hace <code>asyncio.gather</code> en la Sesión 7.</p>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{sm.mode=b.dataset.m;sm.guess=null;sim()});
+  const run=g=>{
+    sm.guess=g;const vis=document.getElementById('vis');vis.hidden=false;
+    app.querySelectorAll('[data-g]').forEach(b=>{b.disabled=true;if(+b.dataset.g===total)b.classList.add('right');else if(+b.dataset.g===g)b.classList.add('wrong')});
+    const blks=[...vis.querySelectorAll('.blk')];
+    blks.forEach(b=>{b.style.left=b.dataset.l+'%'});
+    requestAnimationFrame(()=>requestAnimationFrame(()=>blks.forEach(b=>{b.style.width=b.dataset.w+'%'})));
+    const right=g===total;addScore('s7-sim',right);
+    const r=document.getElementById('res');r.className='fb '+(right?'ok':'no');
+    r.innerHTML=`<strong>${right?'Correcto':'Casi'}: ${total} minutos.</strong>${sm.mode==='sync'?'En síncrono se suman todos: 1+4 + 1+3 + 1+1 = 11. Nadie avanza mientras se espera.':'En asíncrono la bebida acaba en el minuto 4, las patatas en el 5 y la hamburguesa en el 5. La espera más larga marca el total.'} Prueba ahora el otro modo.`;
+    say(r.textContent);
+  };
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>run(+b.dataset.g));
+  keyHandler=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=3&&sm.guess==null){e.preventDefault();run(choices[n-1])}};
+}
+
+/* ---------- Rutas ---------- */
+const VIEWS={inicio:home,tarjetas:cards,test,retos:()=>{rd=null;retos()},url,simulador:()=>{sm.guess=null;sim()}};
+function route(){
+  const h=(location.hash||'#inicio').slice(1);const v=VIEWS[h]?h:'inicio';
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));
+  VIEWS[v]();app.focus({preventScroll:true});window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
